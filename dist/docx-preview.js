@@ -3035,8 +3035,8 @@
             for (const style of styles.filter(x => x.basedOn)) {
                 var baseStyle = stylesMap[style.basedOn];
                 if (baseStyle) {
-                    style.paragraphProps = mergeDeep(style.paragraphProps, baseStyle.paragraphProps);
-                    style.runProps = mergeDeep(style.runProps, baseStyle.runProps);
+                    style.paragraphProps = mergeDeep({}, baseStyle.paragraphProps, style.paragraphProps);
+                    style.runProps = mergeDeep({}, baseStyle.runProps, style.runProps);
                     for (const baseValues of baseStyle.styles) {
                         const styleValues = style.styles.find(x => x.target == baseValues.target);
                         if (styleValues) {
@@ -3380,7 +3380,7 @@ section.${c}>footer { z-index: 1; }
                 if (style.linked) {
                     var linkedStyle = style.linked && stylesMap[style.linked];
                     if (linkedStyle)
-                        subStyles = subStyles.concat(linkedStyle.styles);
+                        subStyles = linkedStyle.styles.concat(subStyles);
                     else if (this.options.debug)
                         console.warn(`Can't find linked style ${style.linked}`);
                 }
@@ -3452,7 +3452,7 @@ section.${c}>footer { z-index: 1; }
                 case DomType.EndnoteReference:
                     return this.renderEndnoteReference(elem);
                 case DomType.NoBreakHyphen:
-                    return this.h({ tagName: "wbr" });
+                    return this.h("\u2011");
                 case DomType.VmlPicture:
                     return this.renderVmlPicture(elem);
                 case DomType.VmlElement:
