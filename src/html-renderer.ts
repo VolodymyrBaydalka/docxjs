@@ -691,8 +691,12 @@ section.${c}>footer { z-index: 1; }
 			if (style.linked) {
 				var linkedStyle = style.linked && stylesMap[style.linked];
 
+				// The linked style is this style's character-style companion: Word applies it only to
+				// runs that reference it, never to the whole paragraph. Keep it as a fallback so the
+				// style's own declarations win (e.g. a black "heading 1" paired with the template's
+				// blue "Heading 1 Char" must render black, as Word does).
 				if (linkedStyle)
-					subStyles = subStyles.concat(linkedStyle.styles);
+					subStyles = linkedStyle.styles.concat(subStyles);
 				else if (this.options.debug)
 					console.warn(`Can't find linked style ${style.linked}`);
 			}
