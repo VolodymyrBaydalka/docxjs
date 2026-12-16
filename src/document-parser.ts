@@ -1187,7 +1187,7 @@ export class DocumentParser {
 				transform: "rotate(180deg)"
 			},
 			"lrTb": {
-				writingMode: "vertical-lr",
+				writingMode: "horizontal-tb",
 				transform: "none"
 			},
 			"tbRl": {
