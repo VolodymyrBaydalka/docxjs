@@ -38,6 +38,7 @@ export enum DomType {
 	MmlDegree = "mmlDegree",
 	MmlSuperscript = "mmlSuperscript",
 	MmlSubscript = "mmlSubscript",
+	MmlSubSuper = "mmlSubSuper",
 	MmlPreSubSuper = "mmlPreSubSuper",
 	MmlSubArgument = "mmlSubArgument",
 	MmlSuperArgument = "mmlSuperArgument",
