@@ -844,6 +844,9 @@ section.${c}>footer { z-index: 1; }
 			case DomType.MmlSubscript:
 				return this.renderContainerNS(elem, ns.mathML, "msub");
 
+			case DomType.MmlSubSuper:
+				return this.renderContainerNS(elem, ns.mathML, "msubsup");
+
 			case DomType.MmlDegree:
 			case DomType.MmlSuperArgument:
 			case DomType.MmlSubArgument:

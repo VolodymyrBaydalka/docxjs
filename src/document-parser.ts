@@ -39,6 +39,7 @@ const mmlTagMap = {
 	"e": DomType.MmlBase,
 	"sSup": DomType.MmlSuperscript,
 	"sSub": DomType.MmlSubscript,
+	"sSubSup": DomType.MmlSubSuper,
 	"sPre": DomType.MmlPreSubSuper,
 	"sup": DomType.MmlSuperArgument,
 	"sub": DomType.MmlSubArgument,
