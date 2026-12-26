@@ -1457,6 +1457,7 @@ export class DocumentParser {
 	}
 
 	parseIndentation(node: Element, style: Record<string, string>) {
+		var firstLineChars = xml.intAttr(node, "firstLineChars");
 		var firstLine = xml.lengthAttr(node, "firstLine");
 		var hanging = xml.lengthAttr(node, "hanging");
 		var left = xml.lengthAttr(node, "left");
@@ -1464,7 +1465,8 @@ export class DocumentParser {
 		var right = xml.lengthAttr(node, "right");
 		var end = xml.lengthAttr(node, "end");
 
-		if (firstLine) style["text-indent"] = firstLine;
+		if (Number.isFinite(firstLineChars)) style["text-indent"] = `${firstLineChars / 100}em`;
+		else if (firstLine) style["text-indent"] = firstLine;
 		if (hanging) style["text-indent"] = `-${hanging}`;
 		if (left || start) style["margin-inline-start"] = left || start;
 		if (right || end) style["margin-inline-end"] = right || end;
