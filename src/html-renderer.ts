@@ -923,6 +923,9 @@ section.${c}>footer { z-index: 1; }
 			result.classList.add(this.numberingClass(numbering.id, numbering.level));
 		}
 
+		if (result.childNodes?.length === 0)
+			result.appendChild(this.h({ tagName: "br" }));
+
 		return result;
 	}
 
