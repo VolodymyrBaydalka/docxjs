@@ -1220,12 +1220,18 @@ section.${c}>footer { z-index: 1; }
 	}
 
 	renderVmlChildElement(elem: VmlElement): any {
-		const result = this.createSvgElement(elem.tagName as any);
+		let result = this.createSvgElement(elem.tagName as any);
 		Object.entries(elem.attrs).forEach(([k, v]) => result.setAttribute(k, v));
 
 		for (let child of elem.children) {
 			if (child.type == DomType.VmlElement) {
-				result.appendChild(this.renderVmlChildElement(child as VmlElement));
+				const vml = child as VmlElement;
+				if (vml.tagName == "foreignObject" && (result.localName == "rect" || result.localName == "ellipse")) {
+					const group = this.createSvgElement("g");
+					group.appendChild(result);
+					result = group;
+				}
+				result.appendChild(this.renderVmlChildElement(vml));
 			} else {
 				result.appendChild(...asArray(this.renderElement(child as any)));
 			}
