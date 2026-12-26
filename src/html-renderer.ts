@@ -1211,16 +1211,31 @@ section.${c}>footer { z-index: 1; }
 
 		requestAnimationFrame(() => {
 			const bb = (container.firstElementChild as any).getBBox();
-			const x = Math.min(0, Math.floor(bb.x));
-			const y = Math.min(0, Math.floor(bb.y));
-			const needsViewBox = x < 0 || y < 0;
-			const width = Math.max(needsViewBox ? 1 : 0, Math.max(0, Math.ceil(bb.x + bb.width)) - x);
-			const height = Math.max(needsViewBox ? 1 : 0, Math.max(0, Math.ceil(bb.y + bb.height)) - y);
+			const x = Math.min(0, bb.x);
+			const y = Math.min(0, bb.y);
+
+			// A horizontal or vertical stroke still needs a non-empty viewport.
+			const minSize = bb.width || bb.height || x || y ? 1 : 0;
+			const width = Math.max(minSize, Math.ceil(Math.max(0, bb.x + bb.width) - x));
+			const height = Math.max(minSize, Math.ceil(Math.max(0, bb.y + bb.height) - y));
+
+			if (elem.tagName === "line") {
+				if (!bb.width && parseFloat(container.style.width) === 0)
+					container.style.removeProperty("width");
+				if (!bb.height && parseFloat(container.style.height) === 0)
+					container.style.removeProperty("height");
+			}
 
 			container.setAttribute("width", `${width}`);
 			container.setAttribute("height", `${height}`);
-			if (needsViewBox)
-				container.setAttribute("viewBox", `${x} ${y} ${width} ${height}`);
+
+			if (x < 0 || y < 0) {
+				// VML styles can override the attributes. Translate without scaling the drawing.
+				const style = getComputedStyle(container);
+				const viewWidth = parseFloat(style.width) || width;
+				const viewHeight = parseFloat(style.height) || height;
+				container.setAttribute("viewBox", `${x} ${y} ${viewWidth} ${viewHeight}`);
+			}
 		});
 
 		return container;
