@@ -47,6 +47,7 @@ export class HtmlRenderer {
 	document: WordDocument;
 	options: Options;
 	styleMap: Record<string, IDomStyle> = {};
+	defaultParagraphStyle?: IDomStyle;
 	currentPart: Part = null;
 
 	tableVerticalMerges: CellVerticalMergeType[] = [];
@@ -77,6 +78,7 @@ export class HtmlRenderer {
 		this.rootSelector = options.inWrapper ? `.${this.className}-wrapper` : ':root';
 		this.h = options.h ?? h;
 		this.styleMap = null;
+		this.defaultParagraphStyle = undefined;
 		this.tasks = [];
 
 		if (this.options.renderComments && globalThis.Highlight) {
@@ -684,6 +686,7 @@ section.${c}>footer { z-index: 1; }
 		var styleText = "";
 		const stylesMap = this.styleMap;
 		const defautStyles = keyBy(styles.filter(s => s.isDefault), s => s.target);
+		this.defaultParagraphStyle = defautStyles.p;
 
 		for (const style of styles) {
 			var subStyles = style.styles;
@@ -725,10 +728,10 @@ section.${c}>footer { z-index: 1; }
 		}
 	}
 
-	renderElement(elem: OpenXmlElement): Node | Node[] {
+	renderElement(elem: OpenXmlElement, previous?: OpenXmlElement, next?: OpenXmlElement): Node | Node[] {
 		switch (elem.type) {
 			case DomType.Paragraph:
-				return this.renderParagraph(elem as WmlParagraph);
+				return this.renderParagraph(elem as WmlParagraph, previous, next);
 
 			case DomType.BookmarkStart:
 				return this.renderBookmarkStart(elem as WmlBookmarkStart);
@@ -895,7 +898,8 @@ section.${c}>footer { z-index: 1; }
 		if (elems == null)
 			return null;
 
-		var result = elems.flatMap(e => this.renderElement(e)).filter(e => e != null);
+		var result = elems.flatMap((e, i) => this.renderElement(e, elems[i - 1], elems[i + 1]))
+			.filter(e => e != null);
 
 		if (into)
 			result.forEach(c => into.appendChild(isString(c) ? document.createTextNode(c) : c));
@@ -911,11 +915,23 @@ section.${c}>footer { z-index: 1; }
 		return this.h({ ns, tagName, children: this.renderElements(elem.children), ...props });
 	}
 
-	renderParagraph(elem: WmlParagraph) {
+	renderParagraph(elem: WmlParagraph, previous?: OpenXmlElement, next?: OpenXmlElement) {
 		var result = this.toHTML(elem, ns.html, "p");
 
 		const style = this.findStyle(elem.styleName);
 		elem.tabs ??= style?.paragraphProps?.tabs;  //TODO
+
+		const paragraphStyle = elem.styleName ? style : this.defaultParagraphStyle;
+		if (elem.contextualSpacing ?? paragraphStyle?.paragraphProps?.contextualSpacing) {
+			const styleName = elem.styleName ?? this.defaultParagraphStyle?.id;
+			const sameStyle = (other: OpenXmlElement) => other?.type == DomType.Paragraph
+				&& (other.styleName ?? this.defaultParagraphStyle?.id) == styleName;
+
+			if (sameStyle(previous))
+				result.style.marginTop = "0";
+			if (sameStyle(next))
+				result.style.marginBottom = "0";
+		}
 
 		const numbering = elem.numbering ?? style?.paragraphProps?.numbering;
 
