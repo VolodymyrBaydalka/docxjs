@@ -145,6 +145,7 @@ export interface WmlTableCell extends OpenXmlElement {
 
 export interface IDomImage extends OpenXmlElement {
     src: string;
+    altText?: string;
     srcRect: number[];
     rotation: number;
 }

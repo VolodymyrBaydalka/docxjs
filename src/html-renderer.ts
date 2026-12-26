@@ -1023,6 +1023,9 @@ section.${c}>footer { z-index: 1; }
 		let result = this.toHTML(elem, ns.html, "img", []);
 		let transform = elem.cssStyle?.transform;
 
+		if (elem.altText != null)
+			result.alt = elem.altText;
+
 		if (elem.srcRect && elem.srcRect.some(x => x != 0)) {
 			var [left, top, right, bottom] = elem.srcRect;
 			transform = `scale(${1 / (1 - left - right)}, ${1 / (1 - top - bottom)})`;

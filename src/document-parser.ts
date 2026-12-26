@@ -896,7 +896,7 @@ export class DocumentParser {
 					break;
 
 				case "graphic":
-					var g = this.parseGraphic(n);
+					var g = this.parseGraphic(n, xml.elementAttr(node, "docPr", "descr"));
 
 					if (g)
 						result.children.push(g);
@@ -930,26 +930,28 @@ export class DocumentParser {
 		return result;
 	}
 
-	parseGraphic(elem: Element): OpenXmlElement {
+	parseGraphic(elem: Element, altText?: string): OpenXmlElement {
 		var graphicData = xml.element(elem, "graphicData");
 
 		for (let n of xml.elements(graphicData)) {
 			switch (n.localName) {
 				case "pic":
-					return this.parsePicture(n);
+					return this.parsePicture(n, altText);
 			}
 		}
 
 		return null;
 	}
 
-	parsePicture(elem: Element): IDomImage {
+	parsePicture(elem: Element, altText?: string): IDomImage {
 		var result = <IDomImage>{ type: DomType.Image, src: "", cssStyle: {} };
+		var nvPicPr = xml.element(elem, "nvPicPr");
 		var blipFill = xml.element(elem, "blipFill");
 		var blip = xml.element(blipFill, "blip");
 		var srcRect = xml.element(blipFill, "srcRect");
 
 		result.src = xml.attr(blip, "embed");
+		result.altText = altText ?? (nvPicPr && xml.elementAttr(nvPicPr, "cNvPr", "descr"));
 
 		if (srcRect) {
 			result.srcRect = [
