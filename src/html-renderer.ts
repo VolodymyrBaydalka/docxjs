@@ -1211,9 +1211,16 @@ section.${c}>footer { z-index: 1; }
 
 		requestAnimationFrame(() => {
 			const bb = (container.firstElementChild as any).getBBox();
+			const x = Math.min(0, Math.floor(bb.x));
+			const y = Math.min(0, Math.floor(bb.y));
+			const needsViewBox = x < 0 || y < 0;
+			const width = Math.max(needsViewBox ? 1 : 0, Math.max(0, Math.ceil(bb.x + bb.width)) - x);
+			const height = Math.max(needsViewBox ? 1 : 0, Math.max(0, Math.ceil(bb.y + bb.height)) - y);
 
-			container.setAttribute("width", `${Math.ceil(bb.x +  bb.width)}`);
-			container.setAttribute("height", `${Math.ceil(bb.y + bb.height)}`);
+			container.setAttribute("width", `${width}`);
+			container.setAttribute("height", `${height}`);
+			if (needsViewBox)
+				container.setAttribute("viewBox", `${x} ${y} ${width} ${height}`);
 		});
 
 		return container;
