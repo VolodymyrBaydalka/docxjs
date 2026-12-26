@@ -37,7 +37,8 @@
     "e2e-watch": "karma start karma.conf.cjs"
   },
   "files": [
-    "dist"
+    "dist",
+    "src/**/*.ts"
   ],
   "exports": {
     ".": {
