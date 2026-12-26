@@ -923,9 +923,6 @@ section.${c}>footer { z-index: 1; }
 			result.classList.add(this.numberingClass(numbering.id, numbering.level));
 		}
 
-		if (result.childNodes?.length === 0)
-			result.appendChild(this.h({ tagName: "br" }));
-
 		return result;
 	}
 
@@ -1112,10 +1109,10 @@ section.${c}>footer { z-index: 1; }
 		if (elem.fieldRun)
 			return null;
 
-		let children = this.renderElements(elem.children);
+		let children = elem.paragraphMark ? [this.h({ tagName: "br" })] : this.renderElements(elem.children);
 
 		if (elem.verticalAlign) {
-			children = [this.h({ tagName: elem.verticalAlign, children: this.renderElements(elem.children) })];
+			children = [this.h({ tagName: elem.verticalAlign, children })];
 		}
 
 		const result = this.toHTML(elem, ns.html, "span", children);

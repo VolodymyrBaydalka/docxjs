@@ -546,6 +546,25 @@ export class DocumentParser {
 			}
 		}
 
+		// Check the original paragraph before page breaks split it into fragments.
+		if (node.localName == "p" && result.children.every(child =>
+			child.type == DomType.BookmarkStart || child.type == DomType.BookmarkEnd ||
+			(child.type == DomType.Run && child.children.every(c => c.type == DomType.Text && !(c as WmlText).text)))) {
+			let mark = result.children.find(c => c.type == DomType.Run) as WmlRun;
+			if (!mark) {
+				mark = <WmlRun>{ type: DomType.Run, children: [] };
+				result.children.push(mark);
+			}
+			mark.paragraphMark = true;
+			const pPr = xml.element(node, "pPr");
+			const rPr = pPr && xml.element(pPr, "rPr");
+			if (rPr) {
+				const runStyle = mark.cssStyle;
+				this.parseRunProperties(rPr, mark);
+				mark.cssStyle = { ...runStyle, ...mark.cssStyle };
+			}
+		}
+
 		return result;
 	}
 
