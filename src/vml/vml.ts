@@ -54,7 +54,7 @@ export function parseVmlElement(elem: Element, parser: DocumentParser): VmlEleme
 				break;
 
 			case "fillcolor": 
-				result.attrs.fill = at.value; 
+				result.attrs.fill = parseColor(at.value);
 				break;
 
 			case "from":
@@ -102,9 +102,13 @@ export function parseVmlElement(elem: Element, parser: DocumentParser): VmlEleme
 	return result;
 }
 
+function parseColor(value: string): string {
+	return value && value.replace(/^(#[0-9a-f]{6})\s+\[\d+\]$/i, "$1");
+}
+
 function parseStroke(el: Element): Record<string, string> {
 	return {
-		'stroke': xml.attr(el, "color"),
+		'stroke': parseColor(xml.attr(el, "color")),
 		'stroke-width': xml.lengthAttr(el, "weight", LengthUsage.Emu) ?? '1px'
 	};
 }
