@@ -5,6 +5,7 @@ import { OpenXmlElement } from "./dom";
 export interface WmlRun extends OpenXmlElement, RunProperties {
     id?: string;
     verticalAlign?: string;
+    paragraphMark?: boolean;
 	fieldRun?: boolean;  
 }
 
