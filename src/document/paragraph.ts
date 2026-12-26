@@ -17,6 +17,7 @@ export interface ParagraphProperties extends CommonProperties {
     border: Borders;
     textAlignment: "auto" | "baseline" | "bottom" | "center" | "top" | string;
     lineSpacing: LineSpacing;
+    contextualSpacing: boolean;
     keepLines: boolean;
     keepNext: boolean;
     pageBreakBefore: boolean;
@@ -75,6 +76,10 @@ export function parseParagraphProperty(elem: Element, props: ParagraphProperties
         case "textAlignment":
             props.textAlignment = xml.attr(elem, "val");
             return false; //TODO
+            break;
+
+        case "contextualSpacing":
+            props.contextualSpacing = xml.boolAttr(elem, "val", true);
             break;
 
         case "keepLines":

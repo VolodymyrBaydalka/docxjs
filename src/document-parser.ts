@@ -1370,7 +1370,7 @@ export class DocumentParser {
 				case "szCs":
 				case "tabs": //ignore - tabs is parsed by other parser
 				case "outlineLvl": //TODO
-				case "contextualSpacing": //TODO
+				case "contextualSpacing": // parsed by parseParagraphProperty
 				case "tblStyleColBandSize": //TODO
 				case "tblStyleRowBandSize": //TODO
 				case "webHidden": //TODO - maybe web-hidden should be implemented
