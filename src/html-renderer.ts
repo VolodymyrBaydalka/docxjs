@@ -424,7 +424,8 @@ export class HtmlRenderer {
 		var result = [current];
 
 		for (let elem of elements) {
-			if (elem.type == DomType.Paragraph) {
+			const atDocumentStart = result.length === 1 && current.elements.length === 0;
+			if (!atDocumentStart && elem.type == DomType.Paragraph) {
 				const p = elem as WmlParagraph;
 				const s = this.findStyle(p.styleName);
 
