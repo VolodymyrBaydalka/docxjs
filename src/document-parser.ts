@@ -503,6 +503,10 @@ export class DocumentParser {
 					result.children.push(this.parseRun(el, result));
 					break;
 
+				case "fldSimple":
+					result.children.push(this.parseSimpleField(el, result));
+					break;
+
 				case "hyperlink":
 					result.children.push(this.parseHyperlink(el, result));
 					break;
@@ -584,6 +588,18 @@ export class DocumentParser {
 
 		if (dropCap == "drop")
 			paragraph.cssStyle["float"] = "left";
+	}
+
+	parseSimpleField(node: Element, parent?: OpenXmlElement): WmlFieldSimple {
+		return <WmlFieldSimple>{
+			type: DomType.SimpleField,
+			parent: parent,
+			instruction: xml.attr(node, "instr"),
+			lock: xml.boolAttr(node, "fldLock", false),
+			dirty: xml.boolAttr(node, "dirty", false),
+			//the cached result of the field: what a paragraph can hold
+			children: this.parseParagraph(node).children
+		};
 	}
 
 	parseHyperlink(node: Element, parent?: OpenXmlElement): WmlHyperlink {

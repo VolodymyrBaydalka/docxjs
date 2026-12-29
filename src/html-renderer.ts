@@ -24,6 +24,7 @@ import { Part } from './common/part';
 import { VmlElement } from './vml/vml';
 import { WmlCommentRangeStart, WmlCommentReference } from './comments/elements';
 import { cx, h, ns } from './html';
+import { WmlFieldChar, WmlFieldSimple, WmlInstructionText, formatPageNumber, parsePageField } from './document/fields';
 
 interface CellPos {
 	col: number;
@@ -34,6 +35,15 @@ interface Section {
 	sectProps: SectionProperties;
 	elements: OpenXmlElement[];
 	pageBreak: boolean;
+}
+
+//a complex field (w:fldChar begin ... end) that is open while its runs are rendered
+interface FieldState {
+	instruction: string;
+	inResult: boolean;
+	//what is drawn in place of the cached result, null to keep the cached result
+	value: string;
+	rendered: boolean;
 }
 
 declare const Highlight: any;
@@ -62,6 +72,11 @@ export class HtmlRenderer {
 
 	defaultTabSize: string;
 	currentTabs: any[] = [];
+
+	pageCount: number = 1;
+	currentPageNumber: number = 1;
+	currentPageNumberFormat: string = null;
+	fieldStack: FieldState[] = [];
 
 	commentHighlight: any;
 	commentMap: Record<string, Range> = {};
@@ -329,12 +344,22 @@ export class HtmlRenderer {
 		const sections = this.splitBySection(document.children, document.props);
 		const pages = this.groupByPageBreaks(sections);
 		let prevProps = null;
+		let pageNumber = 0;
+
+		this.pageCount = pages.length;
 
 		for (let i = 0, l = pages.length; i < l; i++) {			
 			this.currentFootnoteIds = [];
 
 			const section = pages[i][0];
 			let props = section.sectProps;
+			const pageStart = props?.pageNumber?.start;
+
+			//a section that sets its first page number restarts the numbering
+			pageNumber = prevProps != props && pageStart != null ? pageStart : pageNumber + 1;
+			this.currentPageNumber = pageNumber;
+			this.currentPageNumberFormat = props?.pageNumber?.format;
+
 			const pageElement = this.createPageElement(this.className, props, document.cssStyle);
 
 			this.options.renderHeaders && this.renderHeaderFooter(props.headerRefs, props,
@@ -739,6 +764,9 @@ section.${c}>footer { z-index: 1; }
 			case DomType.Run:
 				return this.renderRun(elem as WmlRun);
 
+			case DomType.SimpleField:
+				return this.renderSimpleField(elem as WmlFieldSimple);
+
 			case DomType.Table:
 				return this.renderTable(elem);
 
@@ -912,6 +940,9 @@ section.${c}>footer { z-index: 1; }
 	}
 
 	renderParagraph(elem: WmlParagraph) {
+		//a field that is numbered here begins and ends in one paragraph
+		this.fieldStack = [];
+
 		var result = this.toHTML(elem, ns.html, "p");
 
 		const style = this.findStyle(elem.styleName);
@@ -1105,9 +1136,92 @@ section.${c}>footer { z-index: 1; }
 		return this.h({ tagName: "span", id: elem.name });
 	}
 
+	//PAGE and NUMPAGES are numbered by the rendered pages, null for any other field
+	evaluateField(instruction: string): string {
+		const field = parsePageField(instruction);
+
+		if (!field)
+			return null;
+
+		return field.name == "NUMPAGES"
+			? formatPageNumber(this.pageCount, field.format)
+			: formatPageNumber(this.currentPageNumber, field.format ?? this.currentPageNumberFormat);
+	}
+
+	renderFieldValue(elem: OpenXmlElement, value: string) {
+		return this.toHTML(elem, ns.html, "span", [this.h(value)]);
+	}
+
+	renderSimpleField(elem: WmlFieldSimple) {
+		const value = this.evaluateField(elem.instruction);
+
+		if (value == null)
+			return this.renderElements(elem.children);
+
+		const run = elem.children?.find(c => c.type == DomType.Run);
+
+		return run ? this.renderFieldValue(run, value) : this.h({ tagName: "span", children: [value] });
+	}
+
+	//follows w:fldChar and w:instrText, the run itself draws nothing unless a field ends in it that has no result run
+	renderFieldRun(elem: WmlRun) {
+		let value: string = null;
+
+		for (const c of elem.children ?? []) {
+			const field = this.fieldStack[this.fieldStack.length - 1];
+
+			if (c.type == DomType.Instruction) {
+				if (field && !field.inResult)
+					field.instruction += (c as WmlInstructionText).text ?? "";
+			}
+			else if (c.type == DomType.ComplexField) {
+				//a field inside the instruction of another one is not drawn
+				const shown = (fields: FieldState[]) => fields.every(f => f.inResult);
+
+				switch ((c as WmlFieldChar).charType) {
+					case "begin":
+						this.fieldStack.push({ instruction: "", inResult: false, value: null, rendered: false });
+						break;
+
+					case "separate":
+						if (field) {
+							field.inResult = true;
+							field.value = shown(this.fieldStack.slice(0, -1)) ? this.evaluateField(field.instruction) : null;
+						}
+						break;
+
+					case "end":
+						this.fieldStack.pop();
+
+						if (field && !field.rendered) {
+							const result = field.inResult ? field.value
+								: shown(this.fieldStack) ? this.evaluateField(field.instruction) : null;
+
+							if (result != null)
+								value = (value ?? "") + result;
+						}
+						break;
+				}
+			}
+		}
+
+		return value == null ? null : this.renderFieldValue(elem, value);
+	}
+
 	renderRun(elem: WmlRun) {
 		if (elem.fieldRun)
-			return null;
+			return this.renderFieldRun(elem);
+
+		const field = this.fieldStack[this.fieldStack.length - 1];
+
+		if (field?.inResult && field.value != null) {
+			//the cached result is replaced by the value, drawn once in its first run
+			if (field.rendered)
+				return null;
+
+			field.rendered = true;
+			return this.renderFieldValue(elem, field.value);
+		}
 
 		let children = this.renderElements(elem.children);
 
