@@ -94,10 +94,11 @@ export class HtmlRenderer {
 			result.push(...this.renderStyles(document.stylesPart.styles));
 		}
 
+		const resetCounters: string[] = [];
 		if (document.numberingPart) {
 			this.prodessNumberings(document.numberingPart.domNumberings);
 
-			result.push(...await this.renderNumbering(document.numberingPart.domNumberings));
+			result.push(...await this.renderNumbering(document.numberingPart.domNumberings, resetCounters));
 			//result.push(...await this.renderNumbering2(document.numberingPart.domNumberings));
 		}
 
@@ -117,6 +118,11 @@ export class HtmlRenderer {
 			result.push(...await this.renderFontTable(document.fontTablePart));
 
 		var sectionElements = this.renderSections(document.documentPart.body);
+
+		// Start counters on this document's first page. Later pages inherit their
+		// values from preceding siblings, even without a wrapper.
+		if (sectionElements.length && resetCounters.length)
+			sectionElements[0].style.counterReset = resetCounters.join(" ");
 
 		if (this.options.inWrapper) {
 			result.push(this.renderWrapper(sectionElements));
@@ -615,9 +621,8 @@ section.${c}>footer { z-index: 1; }
 	//     return createStyleElement(css);
 	// }
 
-	async renderNumbering(numberings: IDomNumbering[]) {
+	async renderNumbering(numberings: IDomNumbering[], resetCounters: string[]) {
 		var styleText = "";
-		var resetCounters = [];
 
 		for (var num of numberings) {
 			var selector = `p.${this.numberingClass(num.id, num.level)}`;
@@ -665,12 +670,6 @@ section.${c}>footer { z-index: 1; }
 				"list-style-position": "inside",
 				"list-style-type": listStyleType,
 				...num.pStyle
-			});
-		}
-
-		if (resetCounters.length > 0) {
-			styleText += this.styleToString(this.rootSelector, {
-				"counter-reset": resetCounters.join(" ")
 			});
 		}
 
